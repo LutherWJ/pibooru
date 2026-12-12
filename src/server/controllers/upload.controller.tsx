@@ -10,6 +10,26 @@ import { Upload } from "../views/Upload";
 import type { AppEnv } from "../types";
 import type { PostRating } from "../db/schema";
 
+const MIME_TO_EXT: Record<string, string> = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "image/avif": ".avif",
+    "video/mp4": ".mp4",
+    "video/webm": ".webm",
+};
+
+export function resolveUploadExtension(fileName: string, mimeType: string): string {
+    const ext = extname(fileName).toLowerCase();
+    if (ext && ext.length > 1) {
+        return ext === ".jpeg" ? ".jpg" : ext;
+    }
+    const cleanMime = mimeType.split(";")[0]?.trim().toLowerCase() || "";
+    return MIME_TO_EXT[cleanMime] || "";
+}
+
 export class UploadController {
     static async showUpload(c: Context<AppEnv>) {
         return c.render(<Upload />);
@@ -29,7 +49,14 @@ export class UploadController {
 
         try {
             // 1. Prepare for streaming
-            const extension = extname(file.name).toLowerCase();
+            const extension = resolveUploadExtension(file.name, file.type);
+            if (!extension) {
+                const msg = "Upload failed: Invalid or unsupported media file (missing file extension and MIME type)";
+                if (c.req.header("accept")?.includes("application/json")) {
+                    return c.json({ success: false, error: msg }, 400);
+                }
+                return c.text(msg, 400);
+            }
             const tempDir = join(PATHS.DATA, "temp");
             await mkdir(tempDir, { recursive: true });
 
@@ -90,7 +117,7 @@ export class UploadController {
                 source: source ?? null,
                 parent_id: null,
                 has_children: false,
-                user_id: null,
+                user_id: c.var.user?.id ?? null,
             }, rawTags);
 
             // Automatically place newly uploaded post into Root directory

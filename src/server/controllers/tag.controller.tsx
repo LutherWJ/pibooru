@@ -70,7 +70,70 @@ const MODIFIER_PREFIXES = [
     { prefix: "meta:", desc: "Metadata tag namespace" },
 ];
 
+const TAG_NAMESPACE_PREFIXES = [
+    { prefix: "artist:", desc: "Artist namespace" },
+    { prefix: "character:", desc: "Character namespace" },
+    { prefix: "copyright:", desc: "Copyright / series namespace" },
+    { prefix: "meta:", desc: "Metadata tag namespace" },
+];
+
 export class TagController {
+    static async autocompleteTags(c: Context<AppEnv>) {
+        const { q, limit: limitStr } = c.req.valid("query" as never) as { q: string; limit: string };
+        const parsedLimit = parseInt(limitStr, 10);
+        const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 25) : 10;
+
+        let lastToken = "";
+        if (q.length > 0 && !q.endsWith(" ")) {
+            const tokens = q.trim().split(/\s+/);
+            lastToken = tokens[tokens.length - 1] || "";
+        }
+
+        const tokenToMatch = lastToken.replace(/^-/, "").toLowerCase();
+        if (!tokenToMatch) {
+            return c.json({ suggestions: [] });
+        }
+
+        const suggestions: {
+            id?: number;
+            value: string;
+            name: string;
+            namespace: string;
+            post_count?: number;
+            description?: string;
+            isPrefix?: boolean;
+        }[] = [];
+
+        if (!tokenToMatch.includes(":")) {
+            for (const p of TAG_NAMESPACE_PREFIXES) {
+                if (p.prefix.startsWith(tokenToMatch)) {
+                    suggestions.push({
+                        value: p.prefix,
+                        name: p.prefix,
+                        namespace: "meta",
+                        description: p.desc,
+                        isPrefix: true,
+                    });
+                }
+            }
+        }
+
+        const tagResults = TagModel.search(tokenToMatch, limit);
+        for (const t of tagResults) {
+            const tagValue = t.namespace === "general" ? t.name : `${t.namespace}:${t.name}`;
+            suggestions.push({
+                id: t.id,
+                value: tagValue,
+                name: t.name,
+                namespace: t.namespace,
+                post_count: t.post_count,
+                isPrefix: false,
+            });
+        }
+
+        return c.json({ suggestions });
+    }
+
     static async suggestTags(c: Context<AppEnv>) {
         const { q, tags } = c.req.valid("query" as never) as { q?: string; tags?: string };
         const input = q || tags || "";

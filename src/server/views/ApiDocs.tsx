@@ -13,6 +13,8 @@ export const ApiDocs: FC = () => {
           <ul class="tag-list" style="font-size: 12px; line-height: 1.8;">
             <li><a href="#overview">Overview</a></li>
             <li><a href="#auth">Authentication</a></li>
+            <li><a href="#endpoint-me">GET /api/me</a></li>
+            <li><a href="#endpoint-autocomplete">GET /api/tags/autocomplete</a></li>
             <li><a href="#endpoint-upload">POST /upload</a></li>
             <li><a href="#endpoint-rating">POST /post/:id/rating</a></li>
             <li><a href="#endpoint-tags">POST /post/:id/tags</a></li>
@@ -81,6 +83,30 @@ export const ApiDocs: FC = () => {
             <h2 style="color: #38bdf8; border-bottom: 1px solid #333; padding-bottom: 4px;">
               3. API Endpoints
             </h2>
+
+            {/* Endpoint: Me */}
+            <div id="endpoint-me" style="background: #1e1e1e; border: 1px solid #333; border-radius: 6px; padding: 16px; margin-top: 15px;">
+              <h3 style="margin-top: 0; color: #fbbf24;">
+                <span style="background: #854d0e; color: #fef08a; padding: 2px 8px; border-radius: 3px; font-size: 12px; margin-right: 8px;">GET</span>
+                /api/me
+              </h3>
+              <p>Validates the active Bearer API key (or session cookie) and returns the authenticated user profile.</p>
+              <div style="background: #111; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #86efac;">
+                {`{\n  "success": true,\n  "user": {\n    "id": 1,\n    "username": "admin",\n    "default_rating": "all"\n  }\n}`}
+              </div>
+            </div>
+
+            {/* Endpoint: Tag Autocomplete */}
+            <div id="endpoint-autocomplete" style="background: #1e1e1e; border: 1px solid #333; border-radius: 6px; padding: 16px; margin-top: 15px;">
+              <h3 style="margin-top: 0; color: #fbbf24;">
+                <span style="background: #854d0e; color: #fef08a; padding: 2px 8px; border-radius: 3px; font-size: 12px; margin-right: 8px;">GET</span>
+                /api/tags/autocomplete?q=...&amp;limit=10
+              </h3>
+              <p>Returns JSON tag autocomplete suggestions for the last space-separated token in <code>q</code>, including namespace prefixes (<code>artist:</code>, <code>character:</code>, <code>copyright:</code>, <code>meta:</code>).</p>
+              <div style="background: #111; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #86efac;">
+                {`{\n  "suggestions": [\n    { "id": 12, "value": "artist:picasso", "name": "picasso", "namespace": "artist", "post_count": 42, "isPrefix": false }\n  ]\n}`}
+              </div>
+            </div>
 
             {/* Endpoint: Upload */}
             <div id="endpoint-upload" style="background: #1e1e1e; border: 1px solid #333; border-radius: 6px; padding: 16px; margin-top: 15px;">

@@ -126,4 +126,66 @@ describe("TagController Autocomplete & Documentation", () => {
     const html = await res.text();
     expect(html).toContain("Search Syntax &amp; Query Engine Guide");
   });
+
+  it("should return authenticated user profile at GET /api/me", async () => {
+    const res = await app.request("/api/me", {
+      headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+    });
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(body.user.username).toBe("tag_tester");
+  });
+
+  it("should return 401 JSON for invalid Bearer API key instead of redirecting to /login", async () => {
+    const res = await app.request("/api/me", {
+      headers: { Authorization: "Bearer invalid_key_12345", Accept: "application/json" },
+    });
+
+    expect(res.status).toBe(401);
+    const body = await res.json();
+    expect(body.success).toBe(false);
+  });
+
+  it("should return JSON tag autocomplete suggestions without search-only modifiers", async () => {
+    const res1 = await app.request("/api/tags/autocomplete?q=ord", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    expect(res1.status).toBe(200);
+    const body1 = await res1.json();
+    // Should not include search modifier 'order:'
+    expect(body1.suggestions.some((s: any) => s.value === "order:")).toBe(false);
+
+    const res2 = await app.request("/api/tags/autocomplete?q=cat%20artist:pi", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    expect(res2.status).toBe(200);
+    const body2 = await res2.json();
+    expect(body2.suggestions.some((s: any) => s.value === "artist:picasso")).toBe(true);
+  });
+
+  it("should accept extensionless uploaded File names by inferring extension from MIME type", async () => {
+    const pngBytes = await Bun.file("./tests/assets/test-image-1.png").arrayBuffer();
+    const file = new File([pngBytes], "Gabc123XYZ_no_ext", { type: "image/png" });
+    const form = new FormData();
+    form.append("file", file);
+    form.append("rating", "s");
+    form.append("source", "https://example.com/artworks/42");
+    form.append("tags", "cat artist:picasso");
+
+    const res = await app.request("/upload", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        Accept: "application/json",
+      },
+      body: form,
+    });
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+    expect(typeof body.postId).toBe("number");
+  });
 });

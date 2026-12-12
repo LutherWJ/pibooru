@@ -19,6 +19,18 @@ tagRouter.get(
 );
 
 tagRouter.get(
+    "/api/tags/autocomplete",
+    zValidator(
+        "query",
+        z.object({
+            q: z.string().optional().default(""),
+            limit: z.string().optional().default("10"),
+        })
+    ),
+    TagController.autocompleteTags
+);
+
+tagRouter.get(
     "/tags",
     zValidator(
         "query",
