@@ -16,6 +16,7 @@ describe("MontageCompiler.buildArgs", () => {
       height: 720,
       fps: 30,
       aspectPreset: "16:9",
+      fitMode: "contain",
       tags: "montage test",
     },
     scenes: [

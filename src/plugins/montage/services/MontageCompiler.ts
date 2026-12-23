@@ -160,12 +160,21 @@ export class MontageCompiler {
         }
 
         const outLabel = `s${sIdx}_p${slot}`;
-        const filters: string[] = [
-          `scale=${w}:${h}:force_original_aspect_ratio=increase`,
-          `crop=${w}:${h}`,
-          `setsar=1`,
-          `fps=${fps}`,
-        ];
+        const fitMode = timeline.output.fitMode ?? "contain";
+        const filters: string[] =
+          fitMode === "cover"
+            ? [
+                `scale=${w}:${h}:force_original_aspect_ratio=increase`,
+                `crop=${w}:${h}`,
+                `setsar=1`,
+                `fps=${fps}`,
+              ]
+            : [
+                `scale=${w}:${h}:force_original_aspect_ratio=decrease`,
+                `pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=black`,
+                `setsar=1`,
+                `fps=${fps}`,
+              ];
 
         if (item.effect === "ken-burns" && item.type === "image") {
           const frames = Math.max(2, Math.ceil(sceneDur * fps));

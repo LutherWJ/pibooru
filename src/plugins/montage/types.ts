@@ -61,6 +61,7 @@ export const MontageTimelineSchema = z.object({
     height: z.number().int().min(320).max(1920).default(720),
     fps: z.number().int().min(15).max(60).default(30),
     aspectPreset: AspectPresetSchema.default("16:9"),
+    fitMode: z.enum(["contain", "cover"]).default("contain"),
     tags: z.string().default("montage"),
   }),
   scenes: z.array(MontageSceneSchema).min(1).max(300),

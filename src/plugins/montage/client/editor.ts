@@ -133,6 +133,7 @@ class MontageEditorApp {
     });
 
     document.getElementById("montage-aspect")?.addEventListener("change", () => this.updateCanvasSize());
+    document.getElementById("montage-fit-mode")?.addEventListener("change", () => this.drawFrameAt(0));
 
     // Trim modal events
     document.getElementById("montage-trim-close")?.addEventListener("click", () => this.closeTrimModal());
@@ -778,7 +779,12 @@ class MontageEditorApp {
     return this.scenes.reduce((sum, s) => sum + s.beats * beatSec, 0);
   }
 
-  private drawCoverImage(
+  private getFitMode(): "contain" | "cover" {
+    const sel = document.getElementById("montage-fit-mode") as HTMLSelectElement | null;
+    return sel?.value === "cover" ? "cover" : "contain";
+  }
+
+  private drawFittedImage(
     ctx: CanvasRenderingContext2D,
     src: HTMLImageElement | HTMLVideoElement,
     dx: number,
@@ -791,20 +797,36 @@ class MontageEditorApp {
     const sh = src instanceof HTMLVideoElement ? src.videoHeight : src.height;
     if (!sw || !sh) return;
 
-    const srcRatio = sw / sh;
-    const dstRatio = dw / dh;
-    let cw = sw;
-    let ch = sh;
-    if (srcRatio > dstRatio) {
-      cw = sh * dstRatio;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(dx, dy, dw, dh);
+    ctx.clip();
+
+    if (this.getFitMode() === "cover") {
+      const srcRatio = sw / sh;
+      const dstRatio = dw / dh;
+      let cw = sw;
+      let ch = sh;
+      if (srcRatio > dstRatio) {
+        cw = sh * dstRatio;
+      } else {
+        ch = sw / dstRatio;
+      }
+      cw /= zoom;
+      ch /= zoom;
+      const cx = (sw - cw) / 2;
+      const cy = (sh - ch) / 2;
+      ctx.drawImage(src, cx, cy, cw, ch, dx, dy, dw, dh);
     } else {
-      ch = sw / dstRatio;
+      const baseScale = Math.min(dw / sw, dh / sh) * zoom;
+      const drawW = sw * baseScale;
+      const drawH = sh * baseScale;
+      const drawX = dx + (dw - drawW) / 2;
+      const drawY = dy + (dh - drawH) / 2;
+      ctx.drawImage(src, 0, 0, sw, sh, drawX, drawY, drawW, drawH);
     }
-    cw /= zoom;
-    ch /= zoom;
-    const cx = (sw - cw) / 2;
-    const cy = (sh - ch) / 2;
-    ctx.drawImage(src, cx, cy, cw, ch, dx, dy, dw, dh);
+
+    ctx.restore();
   }
 
   private drawFrameAt(tSec: number): void {
@@ -859,7 +881,7 @@ class MontageEditorApp {
       const src = getSource(item);
       if (!src) return;
       const zoom = item.effect === "ken-burns" ? 1 + progress * 0.14 : 1;
-      this.drawCoverImage(ctx, src, x, y, w, h, zoom);
+      this.drawFittedImage(ctx, src, x, y, w, h, zoom);
     };
 
     ctx.save();
@@ -933,6 +955,7 @@ class MontageEditorApp {
         height: dims.height,
         fps: 30,
         aspectPreset: dims.aspectPreset,
+        fitMode: this.getFitMode(),
         tags: tagsInput?.value || "montage",
       },
       scenes: this.scenes,

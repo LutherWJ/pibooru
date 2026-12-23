@@ -34,6 +34,14 @@ export function Editor({ initialTags, recentProjects }: EditorProps) {
           </label>
 
           <label class="montage-inline-field">
+            <span>Fit</span>
+            <select id="montage-fit-mode" class="montage-select">
+              <option value="contain" selected>Contain (No Crop)</option>
+              <option value="cover">Cover (Crop to Fill)</option>
+            </select>
+          </label>
+
+          <label class="montage-inline-field">
             <span>Tags</span>
             <input
               type="text"
