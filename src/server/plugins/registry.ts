@@ -153,7 +153,10 @@ class Registry {
     for (const plugin of this.plugins.values()) {
       if (!plugin.router || this.mountedIds.has(plugin.id)) continue;
       const guarded = new Hono<AppEnv>();
-      guarded.use("*", pluginGuard(plugin.id));
+      const paths = new Set(plugin.router.routes.map((r) => r.path));
+      for (const path of paths) {
+        guarded.use(path, pluginGuard(plugin.id));
+      }
       guarded.route("/", plugin.router);
       app.route("/", guarded);
       this.mountedIds.add(plugin.id);

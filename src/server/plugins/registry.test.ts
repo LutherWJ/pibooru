@@ -101,6 +101,27 @@ describe("Plugin System & Runtime Toggling", () => {
     PluginRegistry.setEnabled("clean", true);
   });
 
+  it("disabling one plugin does not block routes of other enabled plugins", async () => {
+    PluginRegistry.setEnabled("slideshow", false);
+
+    const viewerRes = await app.request("/viewer", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    expect(viewerRes.status).toBe(404);
+
+    const explorerRes = await app.request("/explorer", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    expect(explorerRes.status).toBe(200);
+
+    const montageRes = await app.request("/montage", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    expect(montageRes.status).toBe(200);
+
+    PluginRegistry.setEnabled("slideshow", true);
+  });
+
   it("checks RBAC-ready isPluginAdmin helper", () => {
     expect(isPluginAdmin(null)).toBe(false);
     expect(isPluginAdmin({ id: 1, username: "u", password_hash: "h", created_at: "" })).toBe(true);
