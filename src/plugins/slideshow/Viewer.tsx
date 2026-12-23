@@ -139,6 +139,37 @@ export const Viewer: FC<ViewerProps> = ({ post, tags, nextUrl, prevUrl }) => {
           justify-content: center;
           box-sizing: border-box;
         }
+        .viewer-autoscroll {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-shrink: 0;
+        }
+        .viewer-autoscroll-btn {
+          background: #333;
+          color: #fff;
+          border: 1px solid #555;
+          padding: 8px 12px;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 13px;
+          font-weight: 500;
+          min-height: 38px;
+          white-space: nowrap;
+        }
+        .viewer-autoscroll-btn.active {
+          background: #2f6fed;
+          border-color: #2f6fed;
+        }
+        .viewer-autoscroll-select {
+          background: #222;
+          color: #fff;
+          border: 1px solid #444;
+          padding: 8px 8px;
+          border-radius: 4px;
+          font-size: 13px;
+          min-height: 38px;
+        }
         @media (max-width: 768px) {
           .viewer-toggle-btn {
             display: block;
@@ -178,8 +209,17 @@ export const Viewer: FC<ViewerProps> = ({ post, tags, nextUrl, prevUrl }) => {
             min-height: 44px;
           }
           .nav-link {
-            width: 20%;
-            font-size: 2.5rem;
+            display: none;
+          }
+          .viewer-autoscroll {
+            width: 100%;
+          }
+          .viewer-autoscroll-btn {
+            flex: 1;
+            min-height: 44px;
+          }
+          .viewer-autoscroll-select {
+            min-height: 44px;
           }
         }
       `}</style>
@@ -237,6 +277,25 @@ export const Viewer: FC<ViewerProps> = ({ post, tags, nextUrl, prevUrl }) => {
           <div id="viewer-suggestions-container" style="position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); width: 100%; max-width: 600px; background: #222; z-index: 110;"></div>
           <button type="submit">Search</button>
         </form>
+        <div class="viewer-autoscroll">
+          <button
+            type="button"
+            id="viewer-autoscroll-toggle"
+            class="viewer-autoscroll-btn"
+            aria-pressed="false"
+          >
+            Auto: Off
+          </button>
+          <select id="viewer-autoscroll-speed" class="viewer-autoscroll-select" aria-label="Auto-scroll speed">
+            <option value="2">2s</option>
+            <option value="3">3s</option>
+            <option value="5" selected>5s</option>
+            <option value="8">8s</option>
+            <option value="12">12s</option>
+            <option value="20">20s</option>
+            <option value="30">30s</option>
+          </select>
+        </div>
         <div class="viewer-actions">
           <a href="/" class="button" style="background: #444;">Gallery</a>
           <a href={`/post/${post.id}`} class="button" style="background: #444;">Details</a>
