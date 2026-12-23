@@ -134,30 +134,87 @@ export function Editor({ initialTags, recentProjects }: EditorProps) {
 
           <hr class="montage-divider" />
 
-          <h2 class="montage-panel-title">2. Auto-Generate</h2>
+          <h2 class="montage-panel-title">2. Pattern &amp; Auto-Fill</h2>
           <div class="montage-gen-controls">
             <label class="montage-field">
-              <span>Scenes to Generate</span>
+              <span>Base Collage Style</span>
+              <select id="montage-base-layout" class="montage-select">
+                <option value="single" selected>Single Image / Video</option>
+                <option value="split-2-h">Split 2 Horizontal</option>
+                <option value="split-2-v">Split 2 Vertical</option>
+                <option value="triple-h">Triple Horizontal</option>
+                <option value="triple-v">Triple Vertical</option>
+                <option value="pop-over">Pop-Over Collage</option>
+                <option value="mix">Variety Mix</option>
+              </select>
+            </label>
+            <div class="montage-bpm-row">
+              <label class="montage-field" style="flex: 2;">
+                <span>Accent Style</span>
+                <select id="montage-accent-layout" class="montage-select">
+                  <option value="none">None (Repeat Base)</option>
+                  <option value="triple-h" selected>Triple Horizontal</option>
+                  <option value="triple-v">Triple Vertical</option>
+                  <option value="pop-over">Pop-Over Collage</option>
+                  <option value="split-2-h">Split 2 Horizontal</option>
+                  <option value="split-2-v">Split 2 Vertical</option>
+                </select>
+              </label>
+              <label class="montage-field" style="flex: 1;">
+                <span>Every Nth</span>
+                <input
+                  type="number"
+                  id="montage-accent-every"
+                  class="montage-input"
+                  value="4"
+                  min="2"
+                  max="16"
+                />
+              </label>
+            </div>
+            <label class="montage-field">
+              <span>Transition Style</span>
+              <select id="montage-default-transition" class="montage-select">
+                <option value="mix" selected>Variety Mix</option>
+                <option value="beat-flash">Beat Flash</option>
+                <option value="fade">Crossfade</option>
+                <option value="slideleft">Slide Left</option>
+                <option value="slideright">Slide Right</option>
+                <option value="zoom-in">Zoom In</option>
+                <option value="cut">Hard Cut</option>
+              </select>
+            </label>
+            <div class="montage-bpm-row">
+              <label class="montage-field" style="flex: 1;">
+                <span>Beats / Scene</span>
+                <select id="montage-default-beats" class="montage-select">
+                  <option value="1">1 Beat</option>
+                  <option value="2">2 Beats</option>
+                  <option value="4" selected>4 Beats</option>
+                  <option value="8">8 Beats</option>
+                </select>
+              </label>
+              <label class="montage-field" style="flex: 1;">
+                <span>Length</span>
+                <select id="montage-fill-mode" class="montage-select">
+                  <option value="song" selected>Full Song</option>
+                  <option value="custom">Custom #</option>
+                </select>
+              </label>
+            </div>
+            <label class="montage-field" id="montage-custom-count-wrap" style="display: none;">
+              <span>Custom Scene Count</span>
               <input
                 type="number"
                 id="montage-scene-count"
                 class="montage-input"
-                value="8"
+                value="16"
                 min="1"
-                max="40"
+                max="240"
               />
             </label>
-            <label class="montage-field">
-              <span>Default Beats / Scene</span>
-              <select id="montage-default-beats" class="montage-select">
-                <option value="1">1 Beat (Fast)</option>
-                <option value="2">2 Beats</option>
-                <option value="4" selected>4 Beats (1 Bar)</option>
-                <option value="8">8 Beats (2 Bars)</option>
-              </select>
-            </label>
             <button type="button" id="montage-autogen-btn" class="button montage-primary-btn" style="width: 100%;">
-              Auto-Build Storyboard
+              Auto-Generate Montage
             </button>
           </div>
         </aside>

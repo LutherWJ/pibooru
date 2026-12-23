@@ -63,7 +63,7 @@ export const MontageTimelineSchema = z.object({
     aspectPreset: AspectPresetSchema.default("16:9"),
     tags: z.string().default("montage"),
   }),
-  scenes: z.array(MontageSceneSchema).min(1).max(100),
+  scenes: z.array(MontageSceneSchema).min(1).max(300),
 });
 export type MontageTimeline = z.infer<typeof MontageTimelineSchema>;
 

@@ -70,8 +70,10 @@ class MontageEditorApp {
 
   private audioId = "";
   private audioFilename = "";
+  private audioDurationSec = 0;
   private audioElement: HTMLAudioElement | null = null;
   private tapTimestamps: number[] = [];
+  private addSceneCursor = 0;
 
   private isPlaying = false;
   private playStartPerf = 0;
@@ -106,8 +108,16 @@ class MontageEditorApp {
       void this.fetchPool();
     });
 
-    document.getElementById("montage-autogen-btn")?.addEventListener("click", () => this.autoBuildStoryboard());
+    document.getElementById("montage-autogen-btn")?.addEventListener("click", () => void this.autoBuildStoryboard());
     document.getElementById("montage-add-scene-btn")?.addEventListener("click", () => this.addEmptyScene());
+
+    const fillModeSel = document.getElementById("montage-fill-mode") as HTMLSelectElement | null;
+    fillModeSel?.addEventListener("change", () => {
+      const wrap = document.getElementById("montage-custom-count-wrap");
+      if (wrap) {
+        wrap.style.display = fillModeSel.value === "custom" ? "flex" : "none";
+      }
+    });
 
     document.getElementById("montage-play-btn")?.addEventListener("click", () => this.togglePlay());
     document.getElementById("montage-stop-btn")?.addEventListener("click", () => this.stopPreview());
@@ -191,11 +201,13 @@ class MontageEditorApp {
 
     this.audioId = data.audioId;
     this.audioFilename = data.filename;
+    this.audioDurationSec = typeof data.durationSec === "number" && data.durationSec > 0 ? data.durationSec : 0;
 
     const trackEl = document.getElementById("montage-track-name");
     if (trackEl) trackEl.textContent = data.filename;
     if (confEl) {
-      confEl.textContent = `${data.bpm} BPM (${Math.round((data.confidence || 0) * 100)}% conf)`;
+      const durText = this.audioDurationSec > 0 ? ` · ${Math.round(this.audioDurationSec)}s` : "";
+      confEl.textContent = `${data.bpm} BPM (${Math.round((data.confidence || 0) * 100)}% conf)${durText}`;
     }
 
     const bpmInput = document.getElementById("montage-bpm-input") as HTMLInputElement | null;
@@ -204,14 +216,20 @@ class MontageEditorApp {
     this.audioElement = new Audio(`/montage/audio/${encodeURIComponent(this.audioId)}`);
     this.audioElement.preload = "auto";
     this.updateRenderButton();
+
+    // Automatically fill the song length if no storyboard exists yet
+    if (this.scenes.length === 0 && this.pool.length > 0) {
+      await this.autoBuildStoryboard();
+    }
   }
 
-  private async fetchPool(): Promise<void> {
+  private async fetchPool(limit = 18): Promise<void> {
     const tagsInput = document.getElementById("montage-pool-tags") as HTMLInputElement | null;
     const tags = tagsInput?.value || "";
-    const res = await fetch(`/montage/media/pool?tags=${encodeURIComponent(tags)}&limit=18`);
+    const res = await fetch(`/montage/media/pool?tags=${encodeURIComponent(tags)}&limit=${limit}`);
     const data = await res.json();
     this.pool = data.items || [];
+    this.addSceneCursor = 0;
     for (const item of this.pool) {
       this.poolLookup.set(item.postId, item);
       this.preloadAsset(item);
@@ -323,25 +341,70 @@ class MontageEditorApp {
     this.updateRenderButton();
   }
 
-  private autoBuildStoryboard(): void {
+  private async autoBuildStoryboard(): Promise<void> {
+    if (this.pool.length === 0) {
+      await this.fetchPool(48);
+    }
     if (this.pool.length === 0) return;
 
-    const countInput = document.getElementById("montage-scene-count") as HTMLInputElement | null;
     const beatsSelect = document.getElementById("montage-default-beats") as HTMLSelectElement | null;
-    const count = Math.min(40, Math.max(1, parseInt(countInput?.value || "8", 10) || 8));
+    const fillModeSel = document.getElementById("montage-fill-mode") as HTMLSelectElement | null;
+    const countInput = document.getElementById("montage-scene-count") as HTMLInputElement | null;
+    const offsetInput = document.getElementById("montage-audio-offset") as HTMLInputElement | null;
+    const baseLayoutSel = document.getElementById("montage-base-layout") as HTMLSelectElement | null;
+    const accentLayoutSel = document.getElementById("montage-accent-layout") as HTMLSelectElement | null;
+    const accentEveryInput = document.getElementById("montage-accent-every") as HTMLInputElement | null;
+    const transSel = document.getElementById("montage-default-transition") as HTMLSelectElement | null;
+
     const defaultBeats = parseInt(beatsSelect?.value || "4", 10) || 4;
+    const bpm = this.getBpm();
+    const beatSec = 60 / bpm;
+    const sceneDur = defaultBeats * beatSec;
+    const offsetSec = Math.max(0, parseFloat(offsetInput?.value || "0") || 0);
+
+    let count = 16;
+    if (fillModeSel?.value === "song" && this.audioDurationSec > offsetSec) {
+      count = Math.min(240, Math.max(1, Math.ceil((this.audioDurationSec - offsetSec) / sceneDur)));
+    } else if (countInput) {
+      count = Math.min(240, Math.max(1, parseInt(countInput.value || "16", 10) || 16));
+    }
+
+    // If we need more items than currently in pool, pull up to 48 random items
+    if (this.pool.length < Math.min(48, count * 2)) {
+      await this.fetchPool(48);
+    }
+
+    const baseLayout = baseLayoutSel?.value || "single";
+    const accentLayout = accentLayoutSel?.value || "none";
+    const accentEvery = Math.max(2, parseInt(accentEveryInput?.value || "4", 10) || 4);
+    const transMode = transSel?.value || "mix";
+
+    // Shuffle a copy of the pool for fresh variety on each generation
+    const shuffled = [...this.pool].sort(() => Math.random() - 0.5);
 
     this.scenes = [];
     let poolCursor = 0;
 
     for (let i = 0; i < count; i++) {
-      const layout = LAYOUTS[i % LAYOUTS.length] ?? "single";
-      const transition = TRANSITIONS[i % TRANSITIONS.length] ?? "cut";
+      let layout: LayoutType;
+      if (accentLayout !== "none" && (i + 1) % accentEvery === 0) {
+        layout = accentLayout as LayoutType;
+      } else if (baseLayout === "mix") {
+        layout = LAYOUTS[i % LAYOUTS.length] ?? "single";
+      } else {
+        layout = baseLayout as LayoutType;
+      }
+
+      const transition: TransitionType =
+        transMode === "mix"
+          ? TRANSITIONS[i % TRANSITIONS.length] ?? "cut"
+          : (transMode as TransitionType);
+
       const slots = requiredSlotsForLayout(layout);
       const items: MontageMediaItem[] = [];
 
       for (let s = 0; s < slots; s++) {
-        const p = this.pool[poolCursor % this.pool.length];
+        const p = shuffled[poolCursor % shuffled.length];
         poolCursor++;
         if (!p) continue;
         items.push({
@@ -371,24 +434,54 @@ class MontageEditorApp {
   }
 
   private addEmptyScene(): void {
-    const first = this.pool[0];
-    if (!first) return;
+    if (this.pool.length === 0) return;
+    const item = this.pool[this.addSceneCursor % this.pool.length];
+    this.addSceneCursor++;
+    if (!item) return;
+
+    const beatsSelect = document.getElementById("montage-default-beats") as HTMLSelectElement | null;
+    const baseLayoutSel = document.getElementById("montage-base-layout") as HTMLSelectElement | null;
+    const transSel = document.getElementById("montage-default-transition") as HTMLSelectElement | null;
+
+    const defaultBeats = parseInt(beatsSelect?.value || "4", 10) || 4;
+    const rawLayout = baseLayoutSel?.value || "single";
+    const layout: LayoutType = rawLayout === "mix" ? "single" : (rawLayout as LayoutType);
+    const rawTrans = transSel?.value || "cut";
+    const transition: TransitionType = rawTrans === "mix" ? "cut" : (rawTrans as TransitionType);
+    const slots = requiredSlotsForLayout(layout);
+    const items: MontageMediaItem[] = [
+      {
+        postId: item.postId,
+        hash: item.hash,
+        extension: item.extension,
+        type: item.type,
+        trimStartSec: 0,
+        trimDurationSec: Math.min(4, item.duration || 4),
+        effect: "none",
+      },
+    ];
+
+    for (let s = 1; s < slots; s++) {
+      const extra = this.pool[this.addSceneCursor % this.pool.length];
+      this.addSceneCursor++;
+      if (!extra) continue;
+      items.push({
+        postId: extra.postId,
+        hash: extra.hash,
+        extension: extra.extension,
+        type: extra.type,
+        trimStartSec: 0,
+        trimDurationSec: Math.min(4, extra.duration || 4),
+        effect: "none",
+      });
+    }
+
     this.scenes.push({
       id: `scene-${this.scenes.length + 1}`,
-      beats: 4,
-      layout: "single",
-      transition: "cut",
-      items: [
-        {
-          postId: first.postId,
-          hash: first.hash,
-          extension: first.extension,
-          type: first.type,
-          trimStartSec: 0,
-          trimDurationSec: Math.min(4, first.duration || 4),
-          effect: "none",
-        },
-      ],
+      beats: defaultBeats,
+      layout,
+      transition,
+      items,
     });
     this.selectedSceneIdx = this.scenes.length - 1;
     this.renderStoryboard();
