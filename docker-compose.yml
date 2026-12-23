@@ -1,0 +1,16 @@
+services:
+  mybooru:
+    image: ghcr.io/lutherwj/pibooru:latest
+    container_name: mybooru-app
+    restart: unless-stopped
+    user: "999:984"
+    ports:
+      - "127.0.0.1:3001:3001"
+    environment:
+      - COOKIE_SECRET=${BOORU_COOKIE_SECRET}
+      - PORT=3001
+      - NODE_ENV=production
+      - DATA_DIR=/mnt/disk1/.mybooru
+    volumes:
+      - /path/to/file-storage
+      - /path/to/tsconfig.json

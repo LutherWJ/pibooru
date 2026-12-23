@@ -24,25 +24,43 @@ bun run build
 ### Development
 ```bash
 # Start server with hot reload
-bun run --hot src/index.ts
+bun run --hot src/server/index.tsx
 
-# Build client-side assets
-bun build src/client/index.ts --outdir public/dist --minify
+# Build client-side core and plugin assets
+bun run build
+
+# Typecheck, build, and run all server + plugin tests
+bun run ci
 ```
 
 ### Production
 ```bash
-bun run src/index.ts
+bun run start
 ```
+
+### Environment & Startup Requirements
+- `src/server/util/config.ts` validates env vars on startup (`PORT`, `DATA_DIR`, `COOKIE_SECRET` >= 32 chars in production, `FFMPEG_PATH`, `FFPROBE_PATH`) and verifies `ffmpeg` and `ffprobe` binaries exist via `Bun.which`.
+- `bun run test` runs `bun test src/server src/plugins` with `DATA_DIR=./data-test`.
 
 ## Development Conventions
 
 ### Architecture & Style
-- **Feature-Based Routing**: Group routes, components, and logic by domain (e.g., `posts`, `tags`, `upload`).
+- **Feature-Based Routing**: Core routes, controllers, models, and views live under `src/server/` grouped by domain (`posts`, `tags`, `upload`, `media`, `auth`, `settings`, `system`).
 - **Async Components**: Use Hono's native support for `async` JSX components to fetch data directly within the view layer.
 - **Validation**: Use **Zod** for all request validation and type safety.
+- **Auth & CSRF**: `src/server/middleware/auth.ts` authenticates via signed `session_id` cookies or `Authorization: Bearer <api_key>`. CSRF middleware in `src/server/index.tsx` bypasses CSRF checks for `Bearer` API requests.
 - **Error Handling**: Use Hono's `app.onError` and Zod-based early rejection. HTMX requests should return error partials (toasts).
 - **Skill**: Strictly follow the patterns defined in the `hono-jsx-patterns` skill.
+
+### Plugin System (`src/server/plugins/` & `src/plugins/`)
+Optional and feature-rich capabilities are built as in-process plugins rather than hardcoded into core:
+- **Plugin Contract**: Plugins implement `MyBooruPlugin` (`src/server/plugins/types.ts`) and live in `src/plugins/<id>/` (currently `slideshow`, `clean`, and `explorer`). Register built-in plugins in `src/server/plugins/index.ts` (`initPlugins`).
+- **Runtime Toggling & RBAC**: Enabled/disabled state is persisted in the `plugins` SQLite table (`0007_plugins_table.sql`) and toggled live in `/settings` (`POST /settings/plugins/:id/toggle`), guarded by `isPluginAdmin(user)` (allows the single user today, checks `user.role === "admin"` if RBAC is added).
+- **Route Guard**: `PluginRegistry.mountRouters(app)` wraps every plugin router with `pluginGuard(id)`, returning `404` immediately when disabled.
+- **Plugin Migrations**: Plugins declare `migrations: PluginMigration[]` tracked in `_plugin_migrations` so plugin tables stay isolated from core `src/server/db/migrations/`. Disabling a plugin is non-destructive.
+- **Lifecycle Hooks**: Plugins subscribe to typed events (`post:created`, `post:deleted`, `app:startup`) via `hooks` in `MyBooruPlugin`; `PluginRegistry.emit` isolates errors per plugin.
+- **UI Extension Slots**: Core views render plugin JSX fragments via `PluginRegistry.renderSlot(slot, ctx)` for slots `nav:desktop`, `nav:mobile_drawer`, `nav:mobile_bottom`, `home:search_actions`, `post:options`, `post:modals`, `help:sections`, and `settings:sections`.
+- **Client & CSS Assets**: Client page handlers register via `registerClientPlugin` (`src/client/plugin-api.ts`) for `onInit`, `onKeyDown`, `onEscape`, and `onSwipe` hooks, and are bundled to `public/dist/plugins/` by `bun run build`. Plugin CSS lives in `public/css/plugins/` and is declared via `plugin.assets.css`.
 
 ### Media & Storage
 - **FFmpeg Only**: Do not add extra image processing libraries like Sharp. Use FFmpeg for all thumbnailing and metadata extraction.
@@ -51,9 +69,9 @@ bun run src/index.ts
 
 ### Frontend
 - **HTMX First**: Prefer HTMX partial swaps over client-side state management.
-- **Keyboard Manager**: Custom logic in `src/client` handles navigation and focus mapping.
+- **Keyboard Manager**: Core logic in `src/client/index.ts` handles navigation and focus mapping, and delegates page-specific keybinds/gestures to plugins via `src/client/plugin-api.ts`.
 - **Local Assets**: All libraries (HTMX, CSS) must be served locally to ensure private network (Tailscale) compatibility.
-- **Asset & Service Worker Versioning**: When modifying client logic in `src/client/`, always rebuild assets (`bun run build`), bump the cache version in `public/sw.js` (or use Network-First for bundles), and increment asset query versions (`?v=...`) in SSR layouts to prevent browsers from executing stale service worker caches.
+- **Asset & Service Worker Versioning**: When modifying client logic in `src/client/` or `src/plugins/*/client*`, always rebuild assets (`bun run build`), bump the cache version in `public/sw.js` (or use Network-First for bundles), and increment asset query versions (`?v=...`) in SSR layouts to prevent browsers from executing stale service worker caches.
 - **Input Focus Management in Keyboard Views**: In keyboard-driven views (`/clean`, `/viewer`), ensure parent containers have `tabIndex={-1}` to allow click-to-blur, explicitly blur search inputs upon form submission, and clear input focus on page load so hotkeys are never inadvertently blocked by input focus trapping.
 
 ## Reference Documentation

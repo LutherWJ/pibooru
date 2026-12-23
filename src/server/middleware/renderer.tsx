@@ -1,5 +1,6 @@
 import { jsxRenderer } from 'hono/jsx-renderer';
 import { HelpModal } from '../components/HelpModal';
+import { PluginRegistry } from '../plugins/registry';
 
 declare module 'hono' {
   interface ContextRenderer {
@@ -36,9 +37,12 @@ export const renderer = jsxRenderer(({ children, title }: RendererProps & { chil
         <meta name="apple-mobile-web-app-title" content="PiBooru" />
         <link rel="apple-touch-icon" href="/public/icons/icon-192.svg" />
         
-        <link rel="stylesheet" href="/public/css/main.css?v=0.6.2" />
+        <link rel="stylesheet" href="/public/css/main.css?v=0.6.3" />
+        {PluginRegistry.getEnabledCssAssets().map((href) => (
+          <link rel="stylesheet" href={href} />
+        ))}
         <script src="/public/js/htmx.min.js" defer></script>
-        <script src="/public/dist/index.js?v=0.6.2" defer></script>
+        <script src="/public/dist/index.js?v=0.6.3" defer></script>
       </head>
       <body hx-boost="true">
         {/* Top Header: Desktop Dual Bar + Mobile App Bar */}
@@ -72,8 +76,7 @@ export const renderer = jsxRenderer(({ children, title }: RendererProps & { chil
             <h1><a href="/">PiBooru</a></h1>
             <menu>
               <li><a href="/" class={currentPath === '/' ? 'active' : ''}>Posts</a></li>
-              <li><a href="/clean" class={currentPath.startsWith('/clean') ? 'active' : ''}>Clean</a></li>
-              <li><a href="/explorer" class={currentPath.startsWith('/explorer') ? 'active' : ''}>Explorer</a></li>
+              {PluginRegistry.renderSlot('nav:desktop', { c, currentPath })}
               <li><a href="/tags" class={currentPath.startsWith('/tags') || currentPath.startsWith('/tag/') ? 'active' : ''}>Tags</a></li>
               <li><a href="/upload" class={currentPath.startsWith('/upload') ? 'active' : ''}>Upload</a></li>
               <li><a href="/wiki_pages" class={currentPath.startsWith('/wiki') ? 'active' : ''}>Wiki</a></li>
@@ -112,7 +115,7 @@ export const renderer = jsxRenderer(({ children, title }: RendererProps & { chil
             <div id="mobile-suggestions-container" class="mobile-suggestions-box"></div>
             <div class="mobile-search-btn-row">
               <button type="submit" class="button" style="flex: 1; min-height: 44px; background: #2563eb; color: #fff; border: none; font-weight: bold;">Search</button>
-              <a href="/clean" class="button" style="min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 16px;">Clean</a>
+              {PluginRegistry.renderSlot('nav:mobile_drawer', { c, currentPath })}
             </div>
           </form>
         </div>
@@ -136,13 +139,7 @@ export const renderer = jsxRenderer(({ children, title }: RendererProps & { chil
             </svg>
             <span>Gallery</span>
           </a>
-          <a href="/clean" class={`bottom-nav-item ${currentPath.startsWith('/clean') ? 'active' : ''}`}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="3 6 5 6 21 6"></polyline>
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-            </svg>
-            <span>Clean</span>
-          </a>
+          {PluginRegistry.renderSlot('nav:mobile_bottom', { c, currentPath })}
           <a href="/upload" class={`bottom-nav-item ${currentPath.startsWith('/upload') ? 'active' : ''}`}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>

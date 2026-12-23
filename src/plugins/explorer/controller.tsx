@@ -1,7 +1,7 @@
 import type { Context } from "hono";
-import { DirectoryModel } from "../models/Directory";
-import { Explorer, ExplorerContent, ExplorerItemsChunk } from "../views/Explorer";
-import type { AppEnv } from "../types";
+import { DirectoryModel } from "./Directory";
+import { Explorer, ExplorerContent, ExplorerItemsChunk } from "./Explorer";
+import type { AppEnv } from "../../server/types";
 
 export class ExplorerController {
   static async showExplorer(c: Context<AppEnv>) {

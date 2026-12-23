@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from "bun:test";
 import { DirectoryModel } from "./Directory";
-import { PostModel } from "./Post";
-import { db, initDb } from "../db";
+import { PostModel } from "../../server/models/Post";
+import { db, initDb } from "../../server/db";
 
 describe("DirectoryModel (Virtual File Explorer)", () => {
   let samplePost1Id: number;

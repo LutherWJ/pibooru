@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pibooru-v5';
+const CACHE_NAME = 'pibooru-v7';
 const ASSETS = [
   '/',
   '/public/css/main.css',

@@ -1,4 +1,5 @@
 import type { FC } from 'hono/jsx';
+import { PluginRegistry } from '../plugins/registry';
 
 /**
  * HelpModal Component
@@ -39,16 +40,7 @@ export const HelpModal: FC = () => {
               <li><kbd>o</kbd><span>Open original</span></li>
             </ul>
           </section>
-          <section>
-            <h3>Clean Mode (/clean)</h3>
-            <ul>
-              <li><kbd>a</kbd> / <kbd>q</kbd><span>Prev post</span></li>
-              <li><kbd>d</kbd> / <kbd>Space</kbd><span>Keep & Next</span></li>
-              <li><kbd>s</kbd> / <kbd>x</kbd><span>Delete & Next</span></li>
-              <li><kbd>/</kbd><span>Filter tags</span></li>
-              <li><kbd>Escape</kbd><span>Exit to Gallery</span></li>
-            </ul>
-          </section>
+          {PluginRegistry.renderSlot('help:sections', { currentPath: '/' })}
         </div>
         <footer style="margin-top: 20px; padding-top: 12px; border-top: 1px solid #333; display: flex; justify-content: space-between; align-items: center;">
           <a href="/wiki_pages" style="color: #38bdf8; font-size: 13px; font-weight: bold; text-decoration: none;">

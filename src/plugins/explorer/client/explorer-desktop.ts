@@ -11,6 +11,14 @@
  * - HTMX friendly (re-initializes on htmx:afterSwap)
  */
 
+import { registerClientPlugin } from "../../../client/plugin-api";
+
+registerClientPlugin({
+  matchPath: (pathname) => pathname.startsWith("/explorer"),
+  onKeyDown: () => true,
+  onEscape: () => true,
+});
+
 interface ClipboardData {
   action: "cut" | "copy";
   items: Array<{ type: "file" | "folder"; id: number; name: string; postId?: number }>;

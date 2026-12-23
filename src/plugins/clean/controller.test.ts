@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll } from "bun:test";
-import { app } from "../index";
-import { initDb, db } from "../db";
-import { PostModel } from "../models/Post";
-import { UserModel } from "../models/User";
+import { app } from "../../server/index";
+import { initDb, db } from "../../server/db";
+import { PostModel } from "../../server/models/Post";
+import { UserModel } from "../../server/models/User";
 
 describe("Clean Mode Controller", () => {
   let apiKey: string;

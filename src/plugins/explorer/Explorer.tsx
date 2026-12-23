@@ -1,6 +1,6 @@
 import type { FC } from "hono/jsx";
-import type { DirectoryItemWithPost } from "../db/schema";
-import type { DirectoryWithStats } from "../models/Directory";
+import type { DirectoryItemWithPost } from "../../server/db/schema";
+import type { DirectoryWithStats } from "./Directory";
 
 interface ExplorerProps {
   currentDir: { id: number; parent_id: number | null; name: string };
@@ -476,8 +476,8 @@ export const Explorer: FC<ExplorerProps> = (props) => {
       ` }} />
 
       {/* Bundled Client Modules */}
-      <script src="/public/dist/explorer-desktop.js" defer></script>
-      <script src="/public/dist/explorer-touch.js" defer></script>
+      <script src="/public/dist/plugins/explorer-desktop.js?v=0.6.3" defer></script>
+      <script src="/public/dist/plugins/explorer-touch.js?v=0.6.3" defer></script>
     </div>
   );
 };

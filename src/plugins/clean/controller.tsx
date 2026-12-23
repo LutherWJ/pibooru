@@ -1,8 +1,8 @@
 import type { Context } from "hono";
-import { SearchParser } from "../util/SearchParser";
-import { PostModel } from "../models/Post";
-import { CleanPage, CleanStage } from "../views/Clean";
-import type { AppEnv } from "../types";
+import { SearchParser } from "../../server/util/SearchParser";
+import { PostModel } from "../../server/models/Post";
+import { CleanPage, CleanStage } from "./Clean";
+import type { AppEnv } from "../../server/types";
 
 export class CleanController {
   static async showClean(c: Context<AppEnv>) {

@@ -1,5 +1,5 @@
-import { db } from "../db";
-import type { Directory, DirectoryItem, DirectoryItemWithPost } from "../db/schema";
+import { db } from "../../server/db";
+import type { Directory, DirectoryItem, DirectoryItemWithPost } from "../../server/db/schema";
 
 export interface DirectoryWithStats extends Directory {
   item_count: number;

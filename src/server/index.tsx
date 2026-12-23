@@ -18,12 +18,10 @@ import { systemRouter } from "./routes/system";
 import { mediaRouter } from "./routes/media";
 import { authRouter } from "./routes/auth";
 import { settingsRouter } from "./routes/settings";
-import { viewerRouter } from "./routes/viewer";
-import { cleanRouter } from "./routes/clean";
 import { postRouter } from "./routes/posts";
 import { tagRouter } from "./routes/tags";
 import { uploadRouter } from "./routes/upload";
-import { explorerRouter } from "./routes/explorer";
+import { initPlugins } from "./plugins";
 
 // Log system paths for debugging
 logger.info({
@@ -105,12 +103,12 @@ app.route("/", systemRouter);
 app.route("/", mediaRouter);
 app.route("/", authRouter);
 app.route("/", settingsRouter);
-app.route("/", explorerRouter);
-app.route("/", viewerRouter);
-app.route("/", cleanRouter);
 app.route("/", postRouter);
 app.route("/", tagRouter);
 app.route("/upload", uploadRouter);
+
+// Register & mount plugins
+await initPlugins(app);
 
 logger.info({ domain: "SYSTEM", port: CONFIG.PORT }, "PiBooru started");
 

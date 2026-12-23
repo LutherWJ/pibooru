@@ -6,9 +6,9 @@
   "private": true,
   "scripts": {
     "start": "bun src/server/index.tsx",
-    "build": "bun build src/client/index.ts src/client/explorer-touch.ts src/client/explorer-desktop.ts --outdir public/dist --minify",
+    "build": "bun build src/client/index.ts --outdir public/dist --minify && bun build src/plugins/slideshow/client.ts --outfile public/dist/plugins/slideshow.js --minify && bun build src/plugins/clean/client.ts --outfile public/dist/plugins/clean.js --minify && bun build src/plugins/explorer/client/explorer-desktop.ts src/plugins/explorer/client/explorer-touch.ts --outdir public/dist/plugins --minify && bun build src/plugins/montage/client/editor.ts --outfile public/dist/plugins/montage.js --minify",
     "typecheck": "bun x tsc --noEmit",
-    "test": "DATA_DIR=./data-test COOKIE_SECRET=at_least_32_characters_long_secret_for_test bun test src/server",
+    "test": "DATA_DIR=./data-test COOKIE_SECRET=at_least_32_characters_long_secret_for_test bun test src/server src/plugins",
     "test:e2e": "NODE_ENV=test DATA_DIR=./data-test bun test tests/e2e",
     "ci": "bun run typecheck && bun run build && bun run test"
   },

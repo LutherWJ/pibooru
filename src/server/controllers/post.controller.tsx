@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { SearchParser } from "../util/SearchParser";
 import { PostModel } from "../models/Post";
+import { PluginRegistry } from "../plugins/registry";
 import { Home } from "../views/Home";
 import { PostDetail } from "../views/PostDetail";
 import type { PostRating } from "../db/schema";
@@ -127,6 +128,7 @@ export class PostController {
     static async deletePost(c: Context<AppEnv>) {
         const { id } = c.req.valid("param" as never) as { id: number };
         await PostModel.delete(id);
+        await PluginRegistry.emit("post:deleted", { postId: id });
         if (c.req.header('hx-request')) {
             c.header('HX-Redirect', '/');
             return c.text('Deleted');

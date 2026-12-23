@@ -1,6 +1,6 @@
 import type { FC } from 'hono/jsx';
-import type { Post } from '../db/schema';
-import { HelpModal } from '../components/HelpModal';
+import type { Post } from '../../server/db/schema';
+import { HelpModal } from '../../server/components/HelpModal';
 
 interface ViewerProps {
   post: Post | null;
@@ -264,9 +264,10 @@ export const ViewerPage: FC<ViewerPageProps> = (props) => {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <link rel="apple-touch-icon" href="/public/icons/icon-192.svg" />
-        <link rel="stylesheet" href="/public/css/main.css?v=0.6.0" />
+        <link rel="stylesheet" href="/public/css/main.css?v=0.6.2" />
         <script src="/public/js/htmx.min.js" defer></script>
-        <script src="/public/dist/index.js?v=0.6.0" defer></script>
+        <script src="/public/dist/index.js?v=0.6.3" defer></script>
+        <script src="/public/dist/plugins/slideshow.js?v=0.6.3" defer></script>
       </head>
       <body hx-boost="true" style="margin: 0; padding: 0; background: #000; overflow: hidden;">
         <Viewer {...props} />

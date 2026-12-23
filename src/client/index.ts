@@ -3,6 +3,8 @@
  * Handles hjkl/wasd navigation, focus management, and global shortcuts.
  */
 
+import { getMatchingClientPlugins, type ClientHelpers } from './plugin-api';
+
 (() => {
   class KeyboardManager {
     private activeIndex: number = 0;
@@ -78,9 +80,8 @@
       let touchStartY = 0;
 
       document.addEventListener('touchstart', (e) => {
-        const isSupportedPage = window.location.pathname.startsWith('/clean') ||
-                                window.location.pathname.startsWith('/viewer') ||
-                                window.location.pathname.startsWith('/post/');
+        const hasSwipePlugin = getMatchingClientPlugins().some((p) => Boolean(p.onSwipe));
+        const isSupportedPage = hasSwipePlugin || window.location.pathname.startsWith('/post/');
         if (!isSupportedPage) return;
         const target = e.target as HTMLElement;
         if (target && typeof target.closest === 'function' && target.closest('input, textarea, button, a')) return;
@@ -91,9 +92,8 @@
       }, { passive: true });
 
       document.addEventListener('touchend', (e) => {
-        const isSupportedPage = window.location.pathname.startsWith('/clean') ||
-                                window.location.pathname.startsWith('/viewer') ||
-                                window.location.pathname.startsWith('/post/');
+        const swipePlugins = getMatchingClientPlugins().filter((p) => Boolean(p.onSwipe));
+        const isSupportedPage = swipePlugins.length > 0 || window.location.pathname.startsWith('/post/');
         if (!isSupportedPage) return;
         const target = e.target as HTMLElement;
         if (target && typeof target.closest === 'function' && target.closest('input, textarea, button, a')) return;
@@ -106,46 +106,31 @@
 
           // Horizontal swipe: left = next, right = prev
           if (Math.abs(deltaX) > 50 && Math.abs(deltaY) < 100) {
-            if (window.location.pathname.startsWith('/clean')) {
-              if (deltaX < 0) {
-                this.cleanNavigate('next');
-              } else {
-                this.cleanNavigate('prev');
-              }
-            } else if (window.location.pathname.startsWith('/viewer')) {
-              if (deltaX < 0) {
-                this.navigatePage('next');
-              } else {
-                this.navigatePage('prev');
-              }
-            } else if (window.location.pathname.startsWith('/post/')) {
-              if (deltaX < 0) {
-                this.navigatePage('next');
-              } else {
-                this.navigatePage('prev');
-              }
+            const dir = deltaX < 0 ? 'left' : 'right';
+            for (const plugin of swipePlugins) {
+              if (plugin.onSwipe?.(dir, this.getHelpers())) return;
+            }
+            if (window.location.pathname.startsWith('/post/')) {
+              this.navigatePage(deltaX < 0 ? 'next' : 'prev');
             }
             return;
           }
 
           // Vertical swipe down:
-          // In clean mode -> delete!
-          if (window.location.pathname.startsWith('/clean') && deltaY > 80 && Math.abs(deltaX) < 100) {
-            this.cleanDelete();
-            return;
+          if (deltaY > 80 && Math.abs(deltaX) < 100) {
+            for (const plugin of swipePlugins) {
+              if (plugin.onSwipe?.('down', this.getHelpers())) return;
+            }
+            if (isLightboxOpen) {
+              this.hideLightbox();
+              return;
+            }
           }
 
-          // In lightbox -> close lightbox!
-          if (isLightboxOpen && deltaY > 80 && Math.abs(deltaX) < 100) {
-            this.hideLightbox();
-            return;
-          }
-
-          // Tap gesture to toggle menu on viewer
-          if (window.location.pathname.startsWith('/viewer') && Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10) {
-            const overlay = document.getElementById('viewer-overlay');
-            if (overlay) {
-              overlay.classList.toggle('visible');
+          // Tap gesture
+          if (Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10) {
+            for (const plugin of swipePlugins) {
+              if (plugin.onSwipe?.('tap', this.getHelpers())) return;
             }
           }
         }
@@ -154,13 +139,17 @@
       // Initial focus sync
       this.syncFocus();
 
-      // On clean mode, ensure focus is clear of inputs so keystrokes operate immediately
-      if (window.location.pathname.startsWith('/clean')) {
-        const active = document.activeElement as HTMLElement;
-        if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) {
-          active.blur();
-        }
+      for (const plugin of getMatchingClientPlugins()) {
+        plugin.onInit?.();
       }
+    }
+
+    private getHelpers(): ClientHelpers {
+      return {
+        navigatePage: (dir) => this.navigatePage(dir),
+        toggleHelp: () => this.toggleHelp(),
+        goBack: () => this.goBack(),
+      };
     }
 
     private goBack() {
@@ -344,10 +333,7 @@
         return;
       }
 
-      // On Explorer page, delegate all keyboard management to explorer-desktop
-      if (window.location.pathname.startsWith('/explorer')) {
-        return;
-      }
+      const activePlugins = getMatchingClientPlugins();
 
       // Escape key hierarchy
       if (key === 'escape') {
@@ -394,15 +380,16 @@
           return;
         }
 
-        // 5. Exit Clean Mode directly to Gallery
-        if (window.location.pathname.startsWith('/clean')) {
-          e.preventDefault();
-          window.location.href = '/';
-          return;
+        // 5. Plugin Escape Handlers (e.g. Clean, Slideshow, Explorer)
+        for (const plugin of activePlugins) {
+          if (plugin.onEscape?.(this.getHelpers())) {
+            e.preventDefault();
+            return;
+          }
         }
 
-        // 6. Navigate Back (only if none of the above and on post/viewer page)
-        if (window.location.pathname.startsWith('/post/') || window.location.pathname.startsWith('/viewer')) {
+        // 6. Navigate Back (only if none of the above and on post page)
+        if (window.location.pathname.startsWith('/post/')) {
           e.preventDefault();
           this.goBack();
           return;
@@ -418,78 +405,10 @@
         return;
       }
 
-      // Viewer Navigation Overrides
-      if (window.location.pathname.startsWith('/viewer')) {
-        switch (key) {
-          case 'l': case 'arrowright': case 'd':
-            this.navigatePage('next');
-            return;
-          case 'h': case 'arrowleft': case 'a':
-            this.navigatePage('prev');
-            return;
-          case '/': case 's': case 'q':
-            e.preventDefault();
-            const searchInput = document.getElementById('viewer-tags-input');
-            if (searchInput) searchInput.focus();
-            return;
-          case '?':
-            e.preventDefault();
-            this.toggleHelp();
-            return;
-        }
-      }
-
-      // Clean Mode Navigation & Triage Overrides (Left-Handed Keystrokes & Vim/Arrows)
-      if (window.location.pathname.startsWith('/clean')) {
-        switch (key) {
-          // Next / Keep: 'd', 'e', 'w', ' ' (Space), arrowright, 'l', 'j', 'enter', 'n'
-          case 'd':
-          case 'e':
-          case 'w':
-          case ' ':
-          case 'arrowright':
-          case 'l':
-          case 'j':
-          case 'enter':
-          case 'n':
-            e.preventDefault();
-            this.cleanNavigate('next');
-            return;
-
-          // Prev: 'a', 'q', arrowleft, 'h', 'k', 'p'
-          case 'a':
-          case 'q':
-          case 'arrowleft':
-          case 'h':
-          case 'k':
-          case 'p':
-            e.preventDefault();
-            this.cleanNavigate('prev');
-            return;
-
-          // Delete & Next: 's', 'x', 'delete', 'backspace'
-          case 's':
-          case 'x':
-          case 'delete':
-          case 'backspace':
-            e.preventDefault();
-            this.cleanDelete();
-            return;
-
-          // Quick search focus: '/'
-          case '/':
-            e.preventDefault();
-            const searchInput = document.getElementById('clean-tags-input') as HTMLInputElement;
-            if (searchInput) {
-              searchInput.focus();
-              searchInput.select();
-            }
-            return;
-
-          case '?':
-            e.preventDefault();
-            this.toggleHelp();
-            return;
+      // Plugin KeyDown Overrides
+      for (const plugin of activePlugins) {
+        if (plugin.onKeyDown?.(e, key, this.getHelpers())) {
+          return;
         }
       }
 
@@ -547,36 +466,6 @@
     private navigatePage(dir: 'next' | 'prev') {
       const link = document.querySelector(`a[rel="${dir}"]`) as HTMLElement;
       if (link) link.click();
-    }
-
-    private cleanNavigate(dir: 'next' | 'prev') {
-      const stage = document.getElementById('clean-media-element');
-      const link = document.querySelector(dir === 'next' ? '#clean-next-btn, #clean-next-link' : '#clean-prev-btn, #clean-prev-link') as HTMLElement;
-      if (link && !link.hasAttribute('disabled')) {
-        if (stage) {
-          stage.classList.add(dir === 'next' ? 'cleaning-next' : 'cleaning-prev');
-        }
-        if ((window as any).htmx) {
-          (window as any).htmx.trigger(link, 'click');
-        } else {
-          link.click();
-        }
-      }
-    }
-
-    private cleanDelete() {
-      const deleteBtn = document.getElementById('clean-delete-btn') as HTMLElement;
-      if (deleteBtn && !deleteBtn.hasAttribute('disabled')) {
-        const stage = document.getElementById('clean-media-element');
-        if (stage) {
-          stage.classList.add('cleaning-delete');
-        }
-        if ((window as any).htmx) {
-          (window as any).htmx.trigger(deleteBtn, 'click');
-        } else {
-          deleteBtn.click();
-        }
-      }
     }
 
     private openOriginal() {

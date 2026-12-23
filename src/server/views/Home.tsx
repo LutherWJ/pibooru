@@ -1,9 +1,9 @@
 import type { FC } from 'hono/jsx';
 import type { Post, Tag } from '../db/schema';
 import { PostThumbnail } from '../components/PostThumbnail';
+import { PluginRegistry } from '../plugins/registry';
 
 const SEARCH_ACTIONS_STYLE = "margin-top: 10px; display: flex; gap: 6px;";
-const SEARCH_BTN_STYLE = "flex: 1; text-align: center; display: block;";
 const EMPTY_STATE_STYLE = "padding: 20px; border: 2px dashed #333; text-align: center;";
 
 interface HomeProps {
@@ -83,8 +83,7 @@ export const Home: FC<HomeProps> = ({
             <button type="submit" style="display:none">Go</button>
           </form>
           <div style={SEARCH_ACTIONS_STYLE}>
-            <a href={`/viewer?tags=${encodeURIComponent(searchQuery || "")}`} class="button" style={SEARCH_BTN_STYLE}>Slideshow</a>
-            <a href={`/clean?tags=${encodeURIComponent(searchQuery || "")}`} class="button" style={SEARCH_BTN_STYLE}>Clean</a>
+            {PluginRegistry.renderSlot('home:search_actions', { currentPath: '/', searchQuery })}
           </div>
         </section>
 

@@ -1,6 +1,6 @@
 import type { FC } from 'hono/jsx';
-import type { Post } from '../db/schema';
-import { HelpModal } from '../components/HelpModal';
+import type { Post } from '../../server/db/schema';
+import { HelpModal } from '../../server/components/HelpModal';
 
 export interface CleanProps {
   post: Post | null;
@@ -497,9 +497,10 @@ export const CleanPage: FC<CleanPageProps> = (props) => {
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Clean Mode - PiBooru</title>
-        <link rel="stylesheet" href="/public/css/main.css?v=0.5.30" />
+        <link rel="stylesheet" href="/public/css/main.css?v=0.6.2" />
         <script src="/public/js/htmx.min.js" defer></script>
-        <script src="/public/dist/index.js?v=0.5.30" defer></script>
+        <script src="/public/dist/index.js?v=0.6.3" defer></script>
+        <script src="/public/dist/plugins/clean.js?v=0.6.3" defer></script>
       </head>
       <body hx-boost="true" style="margin: 0; padding: 0; background: #0a0a0a; overflow: hidden;">
         <CleanStage {...props} />

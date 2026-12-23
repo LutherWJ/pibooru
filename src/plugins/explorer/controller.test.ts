@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll } from "bun:test";
-import { app } from "../index";
-import { initDb, db } from "../db";
-import { UserModel } from "../models/User";
-import { PostModel } from "../models/Post";
-import { DirectoryModel } from "../models/Directory";
+import { app } from "../../server/index";
+import { initDb, db } from "../../server/db";
+import { UserModel } from "../../server/models/User";
+import { PostModel } from "../../server/models/Post";
+import { DirectoryModel } from "./Directory";
 
 describe("Explorer Controller & Endpoints", () => {
   let apiKey: string;

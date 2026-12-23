@@ -14,3 +14,8 @@ settingsRouter.post(
   zValidator("form", z.object({ default_rating: ContentRatingFilterSchema })),
   SettingsController.updateContentFilter
 );
+settingsRouter.post(
+  "/settings/plugins/:id/toggle",
+  zValidator("form", z.object({ enabled: z.enum(["true", "false"]) })),
+  SettingsController.togglePlugin
+);
