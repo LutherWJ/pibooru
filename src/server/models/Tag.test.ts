@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeAll } from "bun:test";
 import { TagModel } from "./Tag";
-import { db } from "../db";
+import { db, initDb } from "../db";
 
 describe("TagModel Search", () => {
-  beforeAll(() => {
+  beforeAll(async () => {
+    await initDb();
     db.run("DELETE FROM post_tags");
     db.run("DELETE FROM tags");
 
