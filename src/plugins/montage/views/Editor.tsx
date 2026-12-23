@@ -69,7 +69,7 @@ export function Editor({ initialTags, recentProjects }: EditorProps) {
         {/* Left: Audio & Beat Grid */}
         <aside class="montage-panel montage-audio-panel">
           <h2 class="montage-panel-title">1. Audio &amp; BPM</h2>
-          <form id="montage-audio-form" class="montage-audio-form">
+          <form id="montage-audio-form" class="montage-audio-form" hx-boost="false">
             <input
               type="file"
               id="montage-audio-file"
@@ -196,7 +196,7 @@ export function Editor({ initialTags, recentProjects }: EditorProps) {
         {/* Right: Media Pool & Video Trimmer */}
         <aside class="montage-panel montage-pool-panel">
           <h2 class="montage-panel-title">3. Media Pool</h2>
-          <form id="montage-pool-form" class="montage-pool-form">
+          <form id="montage-pool-form" class="montage-pool-form" hx-boost="false">
             <input
               type="text"
               id="montage-pool-tags"

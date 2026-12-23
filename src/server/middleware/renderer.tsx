@@ -43,6 +43,9 @@ export const renderer = jsxRenderer(({ children, title }: RendererProps & { chil
         ))}
         <script src="/public/js/htmx.min.js" defer></script>
         <script src="/public/dist/index.js?v=0.6.3" defer></script>
+        {PluginRegistry.getEnabledJsAssets().map((src) => (
+          <script src={src} defer></script>
+        ))}
       </head>
       <body hx-boost="true">
         {/* Top Header: Desktop Dual Bar + Mobile App Bar */}

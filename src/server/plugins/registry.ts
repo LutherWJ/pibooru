@@ -209,6 +209,17 @@ class Registry {
     return urls;
   }
 
+  getEnabledJsAssets(): string[] {
+    const urls: string[] = [];
+    for (const plugin of this.plugins.values()) {
+      if (!this.isEnabled(plugin.id)) continue;
+      if (plugin.assets?.js) {
+        urls.push(...plugin.assets.js);
+      }
+    }
+    return urls;
+  }
+
   /** Reset in-memory state (useful for unit tests) */
   resetForTest(): void {
     this.plugins.clear();

@@ -81,7 +81,8 @@ class MontageEditorApp {
 
   init(): void {
     const studio = document.getElementById("montage-studio");
-    if (!studio) return;
+    if (!studio || studio.dataset.initialized === "1") return;
+    studio.dataset.initialized = "1";
 
     this.bindEvents();
     void this.fetchPool();

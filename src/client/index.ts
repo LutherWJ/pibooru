@@ -56,9 +56,12 @@ import { getMatchingClientPlugins, type ClientHelpers } from './plugin-api';
         this.autocompleteIndex = -1;
       });
       
-      // Sync focus after swap (e.g. navigating pages via hx-boost)
+      // Sync focus and re-initialize matching plugins after swap (e.g. hx-boost)
       document.addEventListener('htmx:afterSwap', () => {
         this.syncFocus();
+        for (const plugin of getMatchingClientPlugins()) {
+          plugin.onInit?.();
+        }
       });
 
       // Critical for Back button / History restoration
